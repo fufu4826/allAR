@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { sendStat } from "@/components/TrackVisit";
 import ViewCount from "@/components/ViewCount";
 import { youTubeEmbedUrl, youTubeWatchUrl } from "@/lib/youtube";
@@ -41,8 +41,20 @@ export default function SiteVideo({
   };
   const showYoutube = source === "youtube" && youtubeId;
 
+  // Next.js keeps a page the visitor has left hidden rather than removing it, and hidden players
+  // keep playing. React runs this cleanup when the page is hidden or unmounted: pause our player
+  // and drop YouTube's frame (it can only be stopped by removing it; the start button returns).
+  const sectionRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const section = sectionRef.current;
+    return () => {
+      section?.querySelectorAll("video").forEach((v) => v.pause());
+      setYoutubeStarted(false);
+    };
+  }, []);
+
   return (
-    <section id="video" className="site-video" aria-labelledby="site-video-title">
+    <section ref={sectionRef} id="video" className="site-video" aria-labelledby="site-video-title">
       <div className="community-container">
         <div className="site-video-head">
           <p className="eyebrow">VIDEO</p>

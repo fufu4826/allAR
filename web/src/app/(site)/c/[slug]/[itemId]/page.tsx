@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import PageSkeleton from "@/components/PageSkeleton";
+import AudioGuide from "@/components/AudioGuide";
 import ModelViewer from "@/components/ModelViewer";
 import ShareButtons from "@/components/ShareButtons";
 import TrackVisit from "@/components/TrackVisit";
@@ -200,7 +201,7 @@ async function ItemPageContent({ params }: { params: PageProps<"/c/[slug]/[itemI
                 <p style={{ margin: "0 0 8px", fontSize: "0.85rem", fontWeight: 600, color: "var(--ink)" }}>
                   🔊 ฟังเสียงบรรยาย
                 </p>
-                <audio controls preload="none" src={item.audio} style={{ width: "100%" }} />
+                <AudioGuide src={item.audio} />
               </div>
             )}
 

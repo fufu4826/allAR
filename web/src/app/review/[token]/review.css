@@ -1,3 +1,9 @@
 /* Wording review page: text boxes grow with what is typed. */
 .review-box { field-sizing: content; min-height: 2.6rem; max-height: 60vh; resize: vertical; background: #fff; }
 .review-box:focus { outline: 2px solid var(--color-brand); outline-offset: 1px; border-color: transparent; }
+/* Numbered steps and button look-alikes in the how-to box. */
+.review-root .step-no { flex: none; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 999px; background: var(--color-brand); color: #fff; font-size: .8rem; font-weight: 700; }
+.review-root .chip-demo { display: inline-flex; align-items: center; gap: .35rem; padding: .1rem .6rem; border: 2px solid; border-radius: .6rem; background: #fff; font-size: .8rem; font-weight: 600; white-space: nowrap; }
+/* The card the "next" button jumped to. */
+@keyframes review-flash { 0%, 60% { box-shadow: 0 0 0 4px rgba(233, 119, 62, .45); } 100% { box-shadow: none; } }
+.review-root .review-flash { animation: review-flash 1.6s ease-out; }

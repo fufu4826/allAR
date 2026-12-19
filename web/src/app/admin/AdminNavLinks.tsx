@@ -9,6 +9,7 @@ const links = [
   { href: "/admin/communities", label: "แหล่งเรียนรู้" },
   { href: "/admin/items", label: "ชิ้นงาน 3D" },
   { href: "/admin/stats", label: "สถิติ" },
+  { href: "/admin/review", label: "ตรวจคำ" },
   { href: "/admin/admins", label: "ผู้ดูแล" },
   { href: "/admin/audit", label: "บันทึกการแก้ไข" },
   { href: "/admin/help", label: "วิธีใช้" },

@@ -19,6 +19,8 @@ let last = { key: "", at: 0 };
 /** Counts one view of a learning-site page (no itemId) or an item page. Renders nothing. */
 export default function TrackVisit({ slug, itemId }: { slug: string; itemId?: string }) {
   useEffect(() => {
+    // The wording review shows pages in a frame: that is not a visit.
+    if (window.top !== window) return;
     const key = `${slug}/${itemId ?? ""}`;
     const now = Date.now();
     if (last.key === key && now - last.at < 1000) return;

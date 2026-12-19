@@ -1,3 +1,4 @@
+import "@fortawesome/fontawesome-free/css/all.min.css";
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import { requireAdmin } from "@/lib/auth";
@@ -46,24 +47,24 @@ async function ReviewAdmin() {
             <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
               <span className="rounded-full bg-paper px-2 py-0.5 text-muted">{sectionLabel.get(r.section) ?? r.section}</span>
               <span className="rounded-full bg-brand-soft px-2 py-0.5 font-medium text-ink">{r.label}</span>
-              {!isDb && <span className="rounded-full bg-gray-100 px-2 py-0.5 text-gray-600">ข้อความในโค้ด แจ้งทีมพัฒนาให้แก้</span>}
-              <a href={r.page} target="_blank" rel="noopener" className="text-brand underline">{r.page}</a>
+              {!isDb && <span className="rounded-full bg-gray-100 px-2 py-0.5 text-gray-600">ข้อความในโค้ด ส่งให้ทีมพัฒนาแก้ แล้วกด “จัดการเรียบร้อยแล้ว”</span>}
+              <a href={r.page} target="_blank" rel="noopener" className="text-brand underline"><i className="fa-solid fa-location-dot mr-1" aria-hidden="true"></i>ดูหน้านี้บนเว็บ</a>
               <span className="ml-auto text-muted">{when(r.updatedAt)}</span>
             </div>
             <div className="grid gap-3 md:grid-cols-2">
               <div>
-                <p className="text-[11px] font-semibold text-muted">คำเดิม</p>
+                <p className="text-xs font-semibold text-muted">ข้อความบนเว็บตอนนี้</p>
                 <p className="line-clamp-6 whitespace-pre-line text-sm text-ink">{r.original}</p>
               </div>
               <div>
-                <p className="text-[11px] font-semibold text-muted">แก้เป็น</p>
+                <p className="text-xs font-semibold text-amber-800">ผู้ตรวจขอแก้เป็น</p>
                 {r.suggestion
                   ? <p className="whitespace-pre-line rounded-lg bg-amber-50 p-2 text-sm text-ink">{r.suggestion}</p>
-                  : <p className="text-sm text-muted">ไม่มีคำแก้</p>}
+                  : <p className="text-sm text-muted">ไม่ได้ขอแก้ข้อความ (มีแค่หมายเหตุ)</p>}
               </div>
             </div>
             {r.note && (
-              <p className="mt-3 rounded-lg bg-blue-50 p-2 text-sm text-ink"><span className="font-semibold">หมายเหตุ:</span> {r.note}</p>
+              <p className="mt-3 rounded-lg bg-blue-50 p-2 text-sm text-ink"><span className="font-semibold"><i className="fa-solid fa-comment mr-1" aria-hidden="true"></i>หมายเหตุ:</span> {r.note}</p>
             )}
             {isDb && now !== undefined && now !== r.original && r.status !== "done" && (
               <p className="mt-2 text-xs text-amber-700">ข้อความบนเว็บเปลี่ยนไปแล้วหลังจากตรวจ ตรวจดูก่อนนำคำแก้ไปใช้</p>
@@ -93,7 +94,7 @@ async function ReviewAdmin() {
             <p className="mt-2 break-all rounded-xl bg-paper px-3 py-2 font-mono text-sm text-ink">{url}</p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <CopyLink url={url} />
-              <a href={url} target="_blank" rel="noopener" className="rounded-full border border-line bg-white px-3.5 py-1.5 text-xs font-medium text-ink hover:border-brand">เปิดดู</a>
+              <a href={url} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-4 py-2 text-sm font-medium text-ink hover:border-brand"><i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>เปิดดูหน้าที่ผู้ตรวจเห็น</a>
               <LinkButtons hasLink />
             </div>
             <p className="mt-2 text-xs text-muted">ใครมีลิงก์นี้ก็พิมพ์คำแก้ได้ ส่งให้เฉพาะผู้ตรวจ และกดปิดลิงก์เมื่อตรวจเสร็จ</p>

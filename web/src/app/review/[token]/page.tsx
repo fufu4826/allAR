@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { databaseEntries, isReviewToken, reviewNoteRows, reviewSections } from "@/lib/review";
 import ReviewApp from "./ReviewApp";
+import "@fortawesome/fontawesome-free/css/all.min.css";
 import "./review.css";
 
 export const metadata: Metadata = {

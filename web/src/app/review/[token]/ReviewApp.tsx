@@ -13,7 +13,9 @@ const CACHE_KEY = "allar-review-ui-texts-v1";
 const CACHE_HOURS = 12;
 
 const emptyDraft: Draft = { suggestion: "", note: "", approved: false, state: "idle" };
-const isTouched = (d?: Draft) => !!d && (!!d.suggestion.trim() || !!d.note.trim() || d.approved);
+/** A suggestion that still reads like the current text is not a suggestion yet. */
+const hasEdit = (d: Draft | undefined, original: string) => !!d && !!d.suggestion.trim() && normalizeText(d.suggestion) !== normalizeText(original);
+const isTouched = (d: Draft | undefined, original: string) => !!d && (hasEdit(d, original) || !!d.note.trim() || d.approved);
 
 /** Pages whose wording is written in the code (the database text on them is listed per site). */
 function codePages(sections: ReviewSection[], entries: ReviewEntry[]) {
@@ -167,7 +169,7 @@ export default function ReviewApp({ token, sections, entries: dbEntries, notes }
       const res = await saveReviewNote(token, {
         key, section: entry.section, page: entry.page, label: entry.label,
         original: key.startsWith("ui:") ? entry.original : undefined,
-        suggestion: d.suggestion, note: d.note, approved: d.approved,
+        suggestion: hasEdit(d, entry.original) ? d.suggestion : "", note: d.note, approved: d.approved,
       });
       if (!res.ok && res.error.includes("ลิงก์นี้ปิดแล้ว")) setLinkClosed(true);
       setDrafts((prev) => ({ ...prev, [key]: { ...prev[key], state: res.ok ? "saved" : "error", error: res.ok ? undefined : res.error } }));
@@ -197,16 +199,16 @@ export default function ReviewApp({ token, sections, entries: dbEntries, notes }
   const allEntries = useMemo(() => [...(codeEntries ?? []), ...dbEntries], [codeEntries, dbEntries]);
   const countFor = (id: string) => {
     const list = allEntries.filter((e) => e.section === id);
-    return { total: list.length, done: list.filter((e) => isTouched(drafts[e.key])).length };
+    return { total: list.length, done: list.filter((e) => isTouched(drafts[e.key], e.original)).length };
   };
-  const totalDone = allEntries.filter((e) => isTouched(drafts[e.key])).length;
-  const editedCount = allEntries.filter((e) => drafts[e.key]?.suggestion.trim() || drafts[e.key]?.note.trim()).length;
+  const totalDone = allEntries.filter((e) => isTouched(drafts[e.key], e.original)).length;
+  const editedCount = allEntries.filter((e) => hasEdit(drafts[e.key], e.original) || drafts[e.key]?.note.trim()).length;
 
   const visible = useMemo(() => {
     const q = normalizeText(query).toLowerCase();
     return allEntries.filter((e) => {
       if (e.section !== section) return false;
-      const touched = isTouched(drafts[e.key]);
+      const touched = isTouched(drafts[e.key], e.original);
       if (filter === "todo" && touched) return false;
       if (filter === "done" && !touched) return false;
       return !q || e.original.toLowerCase().includes(q) || e.label.toLowerCase().includes(q) || (drafts[e.key]?.suggestion ?? "").toLowerCase().includes(q);
@@ -214,6 +216,19 @@ export default function ReviewApp({ token, sections, entries: dbEntries, notes }
   }, [allEntries, section, filter, query, drafts]);
 
   const general = drafts[GENERAL_KEY] ?? emptyDraft;
+  const inSection = allEntries.filter((e) => e.section === section);
+  const sectionTodo = inSection.filter((e) => !isTouched(drafts[e.key], e.original)).length;
+
+  /** Scroll to the next text below the screen that is not checked yet (or the first one). */
+  const nextTodo = () => {
+    const cards = Array.from(document.querySelectorAll<HTMLElement>("li[data-todo='true']"));
+    const next = cards.find((c) => c.getBoundingClientRect().top > 170) ?? cards[0];
+    if (!next) return;
+    next.scrollIntoView({ behavior: "smooth", block: "center" });
+    next.classList.remove("review-flash");
+    void next.offsetWidth;
+    next.classList.add("review-flash");
+  };
 
   return (
     <div className="review-root min-h-screen bg-paper">
@@ -225,8 +240,8 @@ export default function ReviewApp({ token, sections, entries: dbEntries, notes }
           </div>
           <div className="ml-auto flex items-center gap-3 text-sm">
             <div className="text-right">
-              <div className="font-semibold text-ink">ตรวจแล้ว {totalDone.toLocaleString("th-TH")} / {allEntries.length.toLocaleString("th-TH")}</div>
-              <div className="text-xs text-muted">มีคำแก้หรือหมายเหตุ {editedCount.toLocaleString("th-TH")} รายการ · บันทึกอัตโนมัติ</div>
+              <div className="font-semibold text-ink">ตรวจไปแล้ว {totalDone.toLocaleString("th-TH")} จาก {allEntries.length.toLocaleString("th-TH")} ข้อความ</div>
+              <div className="text-xs text-muted">ขอแก้หรือมีหมายเหตุ {editedCount.toLocaleString("th-TH")} ข้อความ · <i className="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> บันทึกให้อัตโนมัติ</div>
             </div>
             <div className="hidden h-2 w-32 overflow-hidden rounded-full bg-line sm:block" aria-hidden="true">
               <div className="h-full bg-brand transition-all" style={{ width: `${allEntries.length ? (totalDone / allEntries.length) * 100 : 0}%` }} />
@@ -239,7 +254,8 @@ export default function ReviewApp({ token, sections, entries: dbEntries, notes }
             const active = s.id === section;
             return (
               <button key={s.id} type="button" onClick={() => setSection(s.id)} aria-pressed={active}
-                className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm ${active ? "border-brand bg-brand text-white" : "border-line bg-white text-ink hover:border-brand"}`}>
+                className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-medium ${active ? "border-brand bg-brand text-white" : "border-line bg-white text-ink hover:border-brand"}`}>
+                {c.total > 0 && c.done === c.total && <i className="fa-solid fa-circle-check mr-1" aria-hidden="true"></i>}
                 {s.label} <span className={active ? "text-white/80" : "text-muted"}>{c.done}/{c.total}</span>
               </button>
             );
@@ -254,18 +270,22 @@ export default function ReviewApp({ token, sections, entries: dbEntries, notes }
       <div className="mx-auto grid max-w-[1600px] gap-6 px-4 py-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
         <main className="min-w-0 space-y-4">
           <details className="rounded-2xl border border-line bg-white p-4 text-sm text-ink" open={!totalDone}>
-            <summary className="cursor-pointer font-semibold">วิธีตรวจ</summary>
-            <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted">
-              <li>เลือกส่วนที่จะตรวจจากแถบด้านบน แต่ละกล่องคือข้อความหนึ่งชุดบนเว็บไซต์</li>
-              <li>กด <b>ดูในหน้าเว็บ</b> เพื่อเปิดหน้านั้นพร้อมวงข้อความไว้ให้เห็นตำแหน่ง</li>
-              <li>ถ้าต้องการแก้ พิมพ์ข้อความใหม่ในช่อง <b>แก้เป็น</b> (กด “คัดลอกคำเดิมมาแก้” เพื่อแก้เฉพาะบางคำ)</li>
-              <li>ถ้าข้อความถูกต้องแล้ว ติ๊ก <b>ถูกต้องแล้ว</b> ถ้ามีข้อเสนอแนะอื่น พิมพ์ในช่อง <b>หมายเหตุ</b></li>
-              <li>ทุกช่องบันทึกให้อัตโนมัติ ปิดหน้านี้แล้วกลับมาทำต่อได้ด้วยลิงก์เดิม</li>
+            <summary className="cursor-pointer text-base font-semibold"><i className="fa-solid fa-circle-question mr-1.5 text-brand" aria-hidden="true"></i>วิธีตรวจ (อ่านครั้งแรกครั้งเดียว)</summary>
+            <ol className="mt-3 space-y-2.5">
+              <li className="flex gap-2"><span className="step-no">1</span><span>เลือกส่วนที่จะตรวจจาก<b>แถบด้านบน</b> แล้วอ่านข้อความในแต่ละกล่อง</span></li>
+              <li className="flex gap-2"><span className="step-no">2</span><span>อยากรู้ว่าข้อความอยู่ตรงไหนของเว็บ กด <span className="chip-demo border-brand text-brand"><i className="fa-solid fa-location-dot" aria-hidden="true"></i> ดูตำแหน่งบนเว็บ</span> หน้าเว็บจะเปิดพร้อมวงข้อความด้วยกรอบสีแดง</span></li>
+              <li className="flex gap-2"><span className="step-no">3</span><span>เลือกหนึ่งอย่างในแต่ละกล่อง:
+                <span className="mt-1.5 flex flex-wrap gap-1.5">
+                  <span className="chip-demo border-emerald-600 text-emerald-700"><i className="fa-solid fa-check" aria-hidden="true"></i> ถูกต้อง ไม่ต้องแก้</span>
+                  <span className="chip-demo border-amber-500 text-amber-800"><i className="fa-solid fa-pen" aria-hidden="true"></i> ขอแก้ข้อความ</span>
+                  <span className="chip-demo border-blue-500 text-blue-700"><i className="fa-solid fa-comment" aria-hidden="true"></i> เขียนหมายเหตุ</span>
+                </span></span></li>
+              <li className="flex gap-2"><span className="step-no">4</span><span>ไม่ต้องกดบันทึก ระบบบันทึกให้เอง ปิดหน้านี้แล้วกลับมาทำต่อด้วยลิงก์เดิมได้</span></li>
             </ol>
           </details>
 
           <section className="rounded-2xl border border-line bg-white p-4">
-            <label htmlFor="general-note" className="font-semibold text-ink">หมายเหตุทั่วไปถึงทีมงาน</label>
+            <label htmlFor="general-note" className="font-semibold text-ink"><i className="fa-solid fa-envelope-open-text mr-1.5 text-brand" aria-hidden="true"></i>ฝากข้อความถึงทีมงาน (เรื่องทั่วไป)</label>
             <p className="mb-2 text-xs text-muted">เรื่องที่ไม่ได้อยู่ที่ข้อความใดข้อความหนึ่ง เช่น ภาพ สี ลำดับ หรือสิ่งที่อยากให้เพิ่ม</p>
             <textarea id="general-note" rows={3} value={general.note} maxLength={3000}
               onChange={(e) => change(GENERAL_KEY, { note: e.target.value })} onBlur={() => drafts[GENERAL_KEY]?.state === "idle" && void save(GENERAL_KEY)}
@@ -274,12 +294,16 @@ export default function ReviewApp({ token, sections, entries: dbEntries, notes }
           </section>
 
           <div className="flex flex-wrap items-center gap-2">
-            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ค้นหาข้อความในส่วนนี้"
-              className="min-w-0 flex-1 basis-full rounded-full border border-line bg-white px-4 py-2 text-sm sm:basis-0" />
-            <div className="flex overflow-hidden rounded-full border border-line bg-white text-sm" role="group" aria-label="แสดง">
-              {([["all", "ทั้งหมด"], ["todo", "ยังไม่ตรวจ"], ["done", "ตรวจแล้ว"]] as const).map(([id, label]) => (
+            <label className="relative min-w-0 flex-1 basis-full">
+              <span className="sr-only">ค้นหาข้อความ</span>
+              <i className="fa-solid fa-magnifying-glass pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true"></i>
+              <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ค้นหาคำในส่วนนี้"
+                className="w-full rounded-full border border-line bg-white py-2.5 pl-10 pr-4 text-sm" />
+            </label>
+            <div className="grid w-full grid-cols-3 overflow-hidden rounded-full border border-line bg-white text-xs sm:flex sm:w-auto sm:text-sm" role="group" aria-label="เลือกว่าจะแสดงข้อความไหน">
+              {([["all", "ทั้งหมด", inSection.length], ["todo", "ยังไม่ตรวจ", sectionTodo], ["done", "ตรวจแล้ว", inSection.length - sectionTodo]] as const).map(([id, label, n]) => (
                 <button key={id} type="button" onClick={() => setFilter(id)} aria-pressed={filter === id}
-                  className={`px-3 py-2 ${filter === id ? "bg-brand text-white" : "text-ink hover:bg-brand-soft"}`}>{label}</button>
+                  className={`whitespace-nowrap px-2 py-2.5 sm:px-3.5 ${filter === id ? "bg-brand font-medium text-white" : "text-ink hover:bg-brand-soft"}`}>{label} ({n})</button>
               ))}
             </div>
           </div>
@@ -295,12 +319,14 @@ export default function ReviewApp({ token, sections, entries: dbEntries, notes }
           {section === "general" && codeEntries && (
             <p className="text-xs text-muted">
               ข้อความในส่วนนี้รวบรวมจากหน้าเว็บโดยอัตโนมัติ (ชื่อและคำอธิบายของแหล่งเรียนรู้และชิ้นงานอยู่ในแถบของแต่ละแหล่ง){" "}
-              <button type="button" className="underline hover:text-brand" onClick={() => void scanPages(false)}>รวบรวมใหม่</button>
+              <button type="button" className="underline hover:text-brand" onClick={() => void scanPages(false)}>รวบรวมข้อความใหม่อีกครั้ง</button>
             </p>
           )}
 
           {visible.length === 0 && (section !== "general" || codeEntries) && (
-            <p className="rounded-2xl border border-dashed border-line p-6 text-center text-sm text-muted">ไม่มีข้อความที่ตรงกับตัวกรอง</p>
+            <p className="rounded-2xl border border-dashed border-line p-6 text-center text-sm text-muted">
+              {filter === "todo" && !query ? "ตรวจครบทุกข้อความในส่วนนี้แล้ว เลือกส่วนอื่นจากแถบด้านบนได้เลย" : "ไม่มีข้อความที่ตรงกับคำค้นหรือตัวเลือกที่เลือกไว้"}
+            </p>
           )}
 
           <ul className="space-y-3">
@@ -312,6 +338,15 @@ export default function ReviewApp({ token, sections, entries: dbEntries, notes }
                 onShow={() => setPreview({ page: entry.page, text: entry.original, fromCode: entry.key.startsWith("ui:"), key: entry.key, reveal: entry.reveal })} />
             ))}
           </ul>
+
+          {sectionTodo > 0 && visible.length > 0 && (
+            <div className="pointer-events-none sticky bottom-4 z-20 flex justify-end pt-2">
+              <button type="button" onClick={nextTodo}
+                className="pointer-events-auto rounded-full bg-ink px-5 py-3 text-sm font-medium text-white shadow-lg hover:bg-black">
+                <i className="fa-solid fa-arrow-down mr-2" aria-hidden="true"></i>ไปข้อความถัดไปที่ยังไม่ตรวจ (เหลือ {sectionTodo})
+              </button>
+            </div>
+          )}
         </main>
 
         <PagePreview preview={preview} onClose={() => setPreview(null)} />
@@ -322,11 +357,18 @@ export default function ReviewApp({ token, sections, entries: dbEntries, notes }
 
 function SaveState({ draft }: { draft?: Draft }) {
   if (!draft) return null;
-  if (draft.state === "saving") return <p className="mt-1 text-xs text-muted">กำลังบันทึก…</p>;
-  if (draft.state === "saved") return <p className="mt-1 text-xs text-emerald-700">✓ บันทึกแล้ว</p>;
-  if (draft.state === "error") return <p className="mt-1 text-xs text-red-600">{draft.error}</p>;
+  if (draft.state === "saving") return <span className="text-xs text-muted"><i className="fa-solid fa-spinner fa-spin mr-1" aria-hidden="true"></i>กำลังบันทึก…</span>;
+  if (draft.state === "saved") return <span className="text-xs font-medium text-emerald-700"><i className="fa-solid fa-circle-check mr-1" aria-hidden="true"></i>บันทึกแล้ว</span>;
+  if (draft.state === "error") return <span role="alert" className="text-xs font-medium text-red-600"><i className="fa-solid fa-triangle-exclamation mr-1" aria-hidden="true"></i>{draft.error}</span>;
   return null;
 }
+
+const STATUS = {
+  todo: { text: "ยังไม่ตรวจ", cls: "bg-gray-100 text-gray-600", icon: "fa-regular fa-circle" },
+  ok: { text: "ถูกต้องแล้ว", cls: "bg-emerald-50 text-emerald-700", icon: "fa-solid fa-check" },
+  edit: { text: "ขอแก้ข้อความ", cls: "bg-amber-50 text-amber-800", icon: "fa-solid fa-pen" },
+  note: { text: "มีหมายเหตุ", cls: "bg-blue-50 text-blue-700", icon: "fa-solid fa-comment" },
+} as const;
 
 function EntryCard({ entry, draft, active, onChange, onBlur, onShow }: {
   entry: ReviewEntry;
@@ -338,59 +380,105 @@ function EntryCard({ entry, draft, active, onChange, onBlur, onShow }: {
 }) {
   const long = entry.original.length > 360;
   const [open, setOpen] = useState(false);
-  const touched = isTouched(draft);
+  const edited = hasEdit(draft, entry.original);
+  const [editing, setEditing] = useState(edited);
+  const [noting, setNoting] = useState(!!draft.note.trim());
+  const editBox = useRef<HTMLTextAreaElement>(null);
+  const noteBox = useRef<HTMLTextAreaElement>(null);
+  const status = draft.approved ? "ok" : edited ? "edit" : draft.note.trim() ? "note" : "todo";
   const id = `e-${entry.key.replace(/[^A-Za-z0-9]/g, "-")}`;
+  const focus = (box: React.RefObject<HTMLTextAreaElement | null>) => setTimeout(() => box.current?.focus(), 30);
+
+  const approve = () => {
+    if (draft.approved) { onChange({ approved: false }, true); return; }
+    if (edited && !window.confirm("กล่องนี้มีข้อความที่ขอแก้ไว้\nต้องการลบข้อความที่ขอแก้ แล้วบอกว่าข้อความเดิมถูกต้องใช่ไหม?")) return;
+    onChange({ approved: true, suggestion: "" }, true);
+    setEditing(false);
+  };
+  const startEdit = () => {
+    if (!editing) {
+      setEditing(true);
+      // Start from the current text, so only the words to change need typing.
+      if (!draft.suggestion.trim()) onChange({ suggestion: entry.original, approved: false });
+      else if (draft.approved) onChange({ approved: false }, true);
+    }
+    focus(editBox);
+  };
+  const cancelEdit = () => { onChange({ suggestion: "" }, true); setEditing(false); };
+  const startNote = () => { setNoting(true); focus(noteBox); };
+  const removeNote = () => { onChange({ note: "" }, true); setNoting(false); };
+
+  const action = (on: boolean, colors: string) =>
+    `inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border-2 px-3 py-2.5 text-sm font-medium transition ${on ? colors : "border-line bg-white text-ink hover:border-gray-400"}`;
+
   return (
-    <li id={id} className={`rounded-2xl border bg-white p-4 shadow-sm transition ${active ? "border-brand ring-2 ring-brand/30" : touched ? "border-emerald-300" : "border-line"}`}>
+    <li id={id} data-todo={status === "todo"}
+      className={`rounded-2xl border bg-white p-4 shadow-sm transition sm:p-5 ${active ? "border-brand ring-2 ring-brand/30" : status !== "todo" ? "border-emerald-200" : "border-line"}`}>
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-ink">{entry.label}</span>
-        {entry.pages && entry.pages > 1 && <span className="text-xs text-muted">พบใน {entry.pages} หน้า</span>}
-        {draft.approved && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">✓ ถูกต้องแล้ว</span>}
-        {draft.suggestion.trim() && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">มีคำแก้</span>}
-        <button type="button" onClick={onShow}
-          className="ml-auto rounded-full border border-brand px-3 py-1 text-xs font-medium text-brand hover:bg-brand hover:text-white">
-          ดูในหน้าเว็บ <span aria-hidden="true">→</span>
-        </button>
+        {entry.pages && entry.pages > 1 && <span className="text-xs text-muted">ใช้ใน {entry.pages} หน้า</span>}
+        <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS[status].cls}`}>
+          <i className={`${STATUS[status].icon} mr-1`} aria-hidden="true"></i>{STATUS[status].text}
+        </span>
+        <span className="ml-auto"><SaveState draft={draft.state === "idle" ? undefined : draft} /></span>
       </div>
 
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">คำเดิม</p>
-      <p className={`whitespace-pre-line text-[15px] leading-relaxed text-ink ${long && !open ? "line-clamp-6" : ""}`}>{entry.original}</p>
+      <p className="text-xs font-semibold text-muted">ข้อความบนเว็บตอนนี้</p>
+      <p className={`mt-0.5 whitespace-pre-line text-base leading-relaxed text-ink ${long && !open ? "line-clamp-6" : ""}`}>{entry.original}</p>
       {long && (
-        <button type="button" className="mt-1 text-xs text-brand underline" onClick={() => setOpen((v) => !v)}>
-          {open ? "ย่อ" : "แสดงทั้งหมด"}
+        <button type="button" className="mt-1 text-sm font-medium text-brand underline" onClick={() => setOpen((v) => !v)}>
+          {open ? "ย่อข้อความ" : "อ่านข้อความทั้งหมด"}
         </button>
       )}
 
-      <div className="mt-3 grid gap-3">
-        <div>
-          <div className="mb-1 flex items-center gap-2">
-            <label htmlFor={`${id}-s`} className="text-sm font-semibold text-ink">แก้เป็น</label>
-            {!draft.suggestion && (
-              <button type="button" className="text-xs text-brand underline" onClick={() => onChange({ suggestion: entry.original, approved: false })}>
-                คัดลอกคำเดิมมาแก้
-              </button>
-            )}
-          </div>
-          <textarea id={`${id}-s`} rows={long ? 6 : 2} value={draft.suggestion} maxLength={10000}
-            onChange={(e) => onChange({ suggestion: e.target.value, approved: e.target.value ? false : draft.approved })} onBlur={onBlur}
-            placeholder="ถ้าต้องการแก้ พิมพ์ข้อความใหม่ที่นี่" className="review-box w-full rounded-xl border border-line px-3 py-2 text-[15px] leading-relaxed" />
-        </div>
-        <div>
-          <label htmlFor={`${id}-n`} className="mb-1 block text-sm font-semibold text-ink">หมายเหตุ</label>
-          <textarea id={`${id}-n`} rows={1} value={draft.note} maxLength={3000}
-            onChange={(e) => onChange({ note: e.target.value })} onBlur={onBlur}
-            placeholder="เช่น ขอให้ตรวจข้อมูลกับชุมชนอีกครั้ง" className="review-box w-full rounded-xl border border-line px-3 py-2 text-sm" />
-        </div>
+      <div className="mt-4 grid grid-cols-2 gap-2 2xl:grid-cols-4">
+        <button type="button" onClick={onShow} className={active ? action(true, "border-brand bg-brand-soft text-brand-dark") : action(true, "border-brand/50 bg-white text-brand hover:border-brand")}>
+          <i className="fa-solid fa-location-dot" aria-hidden="true"></i>ดูตำแหน่งบนเว็บ
+        </button>
+        <button type="button" onClick={approve} aria-pressed={draft.approved} className={action(draft.approved, "border-emerald-600 bg-emerald-600 text-white")}>
+          <i className="fa-solid fa-check" aria-hidden="true"></i>{draft.approved ? "ถูกต้องแล้ว" : "ถูกต้อง ไม่ต้องแก้"}
+        </button>
+        <button type="button" onClick={startEdit} aria-pressed={editing} className={action(editing, "border-amber-500 bg-amber-50 text-amber-900")}>
+          <i className="fa-solid fa-pen" aria-hidden="true"></i>ขอแก้ข้อความ
+        </button>
+        <button type="button" onClick={startNote} aria-pressed={noting} className={action(noting, "border-blue-500 bg-blue-50 text-blue-800")}>
+          <i className="fa-solid fa-comment" aria-hidden="true"></i>เขียนหมายเหตุ
+        </button>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-3">
-        <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-ink">
-          <input type="checkbox" checked={draft.approved} disabled={!!draft.suggestion.trim()}
-            onChange={(e) => onChange({ approved: e.target.checked }, true)} className="h-4 w-4 accent-emerald-600" />
-          ถูกต้องแล้ว ไม่ต้องแก้
-        </label>
-        <div className="ml-auto"><SaveState draft={draft.state === "idle" ? undefined : draft} /></div>
-      </div>
+      {editing && (
+        <div className="mt-3 rounded-xl border-2 border-amber-300 bg-amber-50/60 p-3">
+          <label htmlFor={`${id}-s`} className="mb-1 block text-sm font-semibold text-amber-900">
+            <i className="fa-solid fa-pen mr-1.5" aria-hidden="true"></i>แก้ข้อความในกล่องนี้ได้เลย
+          </label>
+          <p className="mb-2 text-xs text-amber-900/80">ใส่ข้อความเดิมไว้ให้แล้ว ลบหรือพิมพ์เพิ่มเฉพาะคำที่ต้องการเปลี่ยน</p>
+          <textarea ref={editBox} id={`${id}-s`} rows={long ? 8 : 3} value={draft.suggestion} maxLength={10000}
+            onChange={(e) => onChange({ suggestion: e.target.value, approved: false })} onBlur={onBlur}
+            className="review-box w-full rounded-xl border border-amber-300 px-3 py-2 text-base leading-relaxed" />
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {!edited && <span className="text-xs text-amber-900/80">ยังไม่ได้เปลี่ยนคำใด</span>}
+            <button type="button" onClick={cancelEdit} className="ml-auto rounded-full border border-amber-400 bg-white px-3.5 py-1.5 text-sm text-amber-900 hover:bg-amber-100">
+              <i className="fa-solid fa-rotate-left mr-1.5" aria-hidden="true"></i>ยกเลิก ไม่ขอแก้แล้ว
+            </button>
+          </div>
+        </div>
+      )}
+
+      {noting && (
+        <div className="mt-3 rounded-xl border-2 border-blue-200 bg-blue-50/60 p-3">
+          <label htmlFor={`${id}-n`} className="mb-2 block text-sm font-semibold text-blue-900">
+            <i className="fa-solid fa-comment mr-1.5" aria-hidden="true"></i>หมายเหตุถึงทีมงาน
+          </label>
+          <textarea ref={noteBox} id={`${id}-n`} rows={2} value={draft.note} maxLength={3000}
+            onChange={(e) => onChange({ note: e.target.value })} onBlur={onBlur}
+            placeholder="เช่น ขอให้ตรวจข้อมูลกับชุมชนอีกครั้ง" className="review-box w-full rounded-xl border border-blue-200 px-3 py-2 text-base" />
+          <div className="mt-2 flex justify-end">
+            <button type="button" onClick={removeNote} className="rounded-full border border-blue-300 bg-white px-3.5 py-1.5 text-sm text-blue-900 hover:bg-blue-100">
+              <i className="fa-solid fa-trash-can mr-1.5" aria-hidden="true"></i>ลบหมายเหตุ
+            </button>
+          </div>
+        </div>
+      )}
     </li>
   );
 }
@@ -446,33 +534,39 @@ function PagePreview({ preview, onClose }: { preview: Preview | null; onClose: (
   const message = {
     idle: "",
     loading: "กำลังเปิดหน้าและหาข้อความ…",
-    found: "วงข้อความไว้ด้วยกรอบสีแดง",
-    missing: "หาข้อความในหน้านี้ไม่เจอ อาจอยู่ในแท็บหรือเมนูที่ปิดอยู่ ลองเลื่อนหาในหน้า",
+    found: "ข้อความที่เลือกอยู่ในกรอบสีแดง",
+    missing: "หาข้อความในหน้านี้ไม่เจอ อาจซ่อนอยู่ในแท็บหรือเมนู ลองเลื่อนหาในหน้า หรือกด “วงข้อความอีกครั้ง”",
   }[status];
 
   return (
     <aside className={`${preview ? "fixed inset-0 z-50 flex" : "hidden"} flex-col bg-white lg:sticky lg:top-[120px] lg:z-auto lg:flex lg:h-[calc(100vh-136px)] lg:rounded-2xl lg:border lg:border-line lg:shadow-sm`}>
       <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2 text-sm">
-        <span className="font-semibold text-ink">ตัวอย่างหน้าเว็บ</span>
-        {preview && <code className="max-w-[40%] truncate rounded bg-paper px-2 py-0.5 text-xs text-muted">{preview.page}</code>}
-        <div className="ml-auto flex items-center gap-1.5">
-          <div className="hidden overflow-hidden rounded-full border border-line text-xs lg:flex">
-            {([["desktop", "จอคอม"], ["phone", "มือถือ"]] as const).map(([id, label]) => (
-              <button key={id} type="button" onClick={() => setWidth(id)} aria-pressed={width === id}
-                className={`px-2.5 py-1 ${width === id ? "bg-ink text-white" : "text-ink"}`}>{label}</button>
-            ))}
+        <button type="button" onClick={onClose} className="rounded-full bg-ink px-4 py-2 text-sm font-medium text-white lg:hidden">
+          <i className="fa-solid fa-arrow-left mr-1.5" aria-hidden="true"></i>กลับไปที่รายการ
+        </button>
+        <span className="hidden font-semibold text-ink lg:inline"><i className="fa-solid fa-display mr-1.5 text-brand" aria-hidden="true"></i>หน้าเว็บจริง</span>
+        <div className="ml-auto flex flex-wrap items-center gap-1.5">
+          <div className="hidden items-center gap-1 text-xs text-muted lg:flex">
+            ดูแบบ
+            <div className="flex overflow-hidden rounded-full border border-line">
+              {([["desktop", "คอมพิวเตอร์", "fa-desktop"], ["phone", "มือถือ", "fa-mobile-screen"]] as const).map(([id, label, icon]) => (
+                <button key={id} type="button" onClick={() => setWidth(id)} aria-pressed={width === id}
+                  className={`px-3 py-1.5 ${width === id ? "bg-ink text-white" : "text-ink hover:bg-paper"}`}>
+                  <i className={`fa-solid ${icon} mr-1`} aria-hidden="true"></i>{label}
+                </button>
+              ))}
+            </div>
           </div>
           {preview && (
-            <a href={preview.page} target="_blank" rel="noopener" className="rounded-full border border-line px-2.5 py-1 text-xs text-ink hover:border-brand">
-              เปิดแท็บใหม่
-            </a>
-          )}
-          {preview && (
-            <button type="button" onClick={() => highlight(preview)} className="rounded-full border border-line px-2.5 py-1 text-xs text-ink hover:border-brand">
-              วงอีกครั้ง
+            <button type="button" onClick={() => highlight(preview)} className="rounded-full border border-line px-3 py-1.5 text-xs text-ink hover:border-brand">
+              <i className="fa-solid fa-crosshairs mr-1" aria-hidden="true"></i>วงข้อความอีกครั้ง
             </button>
           )}
-          <button type="button" onClick={onClose} className="rounded-full bg-ink px-3 py-1 text-xs text-white lg:hidden">ปิด</button>
+          {preview && (
+            <a href={preview.page} target="_blank" rel="noopener" className="rounded-full border border-line px-3 py-1.5 text-xs text-ink hover:border-brand">
+              <i className="fa-solid fa-arrow-up-right-from-square mr-1" aria-hidden="true"></i>เปิดในแท็บใหม่
+            </a>
+          )}
         </div>
       </div>
       {message && (
@@ -481,7 +575,10 @@ function PagePreview({ preview, onClose }: { preview: Preview | null; onClose: (
       <div className="relative min-h-0 flex-1 overflow-hidden bg-paper">
         {!preview && (
           <div className="absolute inset-0 grid place-items-center p-8 text-center text-sm text-muted">
-            กด “ดูในหน้าเว็บ” ที่ข้อความใดก็ได้<br />หน้าเว็บจะเปิดที่นี่พร้อมวงข้อความนั้นไว้
+            <span>
+              <i className="fa-solid fa-location-dot mb-3 block text-3xl text-brand" aria-hidden="true"></i>
+              กดปุ่ม “ดูตำแหน่งบนเว็บ” ที่ข้อความใดก็ได้<br />หน้าเว็บจริงจะเปิดที่นี่ พร้อมวงข้อความนั้นด้วยกรอบสีแดง
+            </span>
           </div>
         )}
         <iframe ref={frame} title="ตัวอย่างหน้าเว็บ" onLoad={onLoad}

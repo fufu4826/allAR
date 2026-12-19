@@ -22,6 +22,7 @@ export const ENTITY_LABELS: Record<string, string> = {
   collection: "หมวดหมู่",
   item: "ชิ้นงาน 3D",
   admin: "บัญชีผู้ดูแล",
+  review_link: "ลิงก์ตรวจคำ",
   // Features removed before release; their old log rows still show.
   news: "ข่าว (ฟีเจอร์เดิม)",
   gallery: "แกลเลอรี (ฟีเจอร์เดิม)",

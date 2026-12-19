@@ -36,6 +36,13 @@
       "when": 1794990875925,
       "tag": "0004_regular_killmonger",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1797649607718,
+      "tag": "0005_wonderful_hercules",
+      "breakpoints": true
     }
   ]
 }

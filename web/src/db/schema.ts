@@ -131,3 +131,33 @@ export const pageStats = mysqlTable("page_stats", {
   primaryKey({ columns: [table.day, table.event, table.slug, table.itemId] }),
   index("page_stats_slug_item_idx").on(table.slug, table.itemId),
 ]);
+
+/**
+ * Secret links for the wording review (/review/<token>): whoever has the link can suggest new
+ * wording without signing in. Only the newest link that is not closed works.
+ */
+export const reviewLinks = mysqlTable("review_links", {
+  token: varchar("token", { length: 64 }).primaryKey(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  revokedAt: timestamp("revoked_at"),
+});
+
+/**
+ * One reviewed piece of text. key: "community:<id>:<field>", "collection:<id>:name",
+ * "item:<id>:<field>" (the database holds the text) or "ui:<hash>" (text written in the code),
+ * "general:note" for the reviewer's general note. A row exists only once the reviewer wrote a
+ * suggestion or a note, or marked the text as fine.
+ */
+export const reviewNotes = mysqlTable("review_notes", {
+  key: varchar("key", { length: 191 }).primaryKey(),
+  section: varchar("section", { length: 64 }).notNull(),
+  page: varchar("page", { length: 255 }).notNull(),
+  label: varchar("label", { length: 255 }).notNull(),
+  original: text("original").notNull(),
+  suggestion: text("suggestion"),
+  note: text("note"),
+  approved: boolean("approved").notNull().default(false),
+  /** "new" until the admin applies the change or marks it handled ("done"). */
+  status: varchar("status", { length: 16 }).notNull().default("new"),
+  ...timestamps(),
+});

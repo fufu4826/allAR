@@ -10,7 +10,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     forwardedProto: h.get("x-forwarded-proto"),
   });
   return {
-    rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/api"] },
+    rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/api", "/review"] },
     sitemap: `${base}/sitemap.xml`,
   };
 }

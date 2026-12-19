@@ -232,35 +232,35 @@ export default function ReviewApp({ token, sections, entries: dbEntries, notes }
 
   return (
     <div className="review-root min-h-screen bg-paper">
-      <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b-4 border-brand bg-white/95 shadow-sm backdrop-blur">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
           <div className="min-w-0">
-            <h1 className="text-lg font-bold text-ink sm:text-xl">ตรวจคำบนเว็บไซต์</h1>
+            <h1 className="text-lg font-bold text-brand-dark sm:text-xl"><i className="fa-solid fa-spell-check mr-2" aria-hidden="true"></i>ตรวจคำบนเว็บไซต์</h1>
             <p className="text-xs text-muted">แหล่งเรียนรู้และพิพิธภัณฑ์ท้องถิ่นจังหวัดสกลนครเสมือนจริง</p>
           </div>
           <div className="ml-auto flex items-center gap-3 text-sm">
             <div className="text-right">
-              <div className="font-semibold text-ink">ตรวจไปแล้ว {totalDone.toLocaleString("th-TH")} จาก {allEntries.length.toLocaleString("th-TH")} ข้อความ</div>
+              <div className="font-semibold text-ink">ตรวจไปแล้ว <span className="text-lg font-bold text-emerald-600">{totalDone.toLocaleString("th-TH")}</span> จาก {allEntries.length.toLocaleString("th-TH")} ข้อความ</div>
               <div className="text-xs text-muted">ขอแก้หรือมีหมายเหตุ {editedCount.toLocaleString("th-TH")} ข้อความ · <i className="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> บันทึกให้อัตโนมัติ</div>
             </div>
-            <div className="hidden h-2 w-32 overflow-hidden rounded-full bg-line sm:block" aria-hidden="true">
-              <div className="h-full bg-brand transition-all" style={{ width: `${allEntries.length ? (totalDone / allEntries.length) * 100 : 0}%` }} />
+            <div className="hidden h-3 w-40 overflow-hidden rounded-full bg-gray-200 sm:block" aria-hidden="true">
+              <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${allEntries.length ? (totalDone / allEntries.length) * 100 : 0}%` }} />
             </div>
           </div>
         </div>
-        <nav className="mx-auto flex max-w-[1600px] gap-1.5 overflow-x-auto px-4 pb-3 [scrollbar-width:none]" aria-label="ส่วนของเว็บไซต์">
+        <SectionTabs active={section}>
           {sections.map((s) => {
             const c = countFor(s.id);
             const active = s.id === section;
             return (
               <button key={s.id} type="button" onClick={() => setSection(s.id)} aria-pressed={active}
-                className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-medium ${active ? "border-brand bg-brand text-white" : "border-line bg-white text-ink hover:border-brand"}`}>
+                className={`shrink-0 whitespace-nowrap rounded-full border-2 px-4 py-2 text-sm font-semibold ${active ? "border-brand bg-brand text-white shadow" : c.total > 0 && c.done === c.total ? "border-emerald-500 bg-emerald-50 text-emerald-800" : "border-line bg-white text-ink hover:border-brand"}`}>
                 {c.total > 0 && c.done === c.total && <i className="fa-solid fa-circle-check mr-1" aria-hidden="true"></i>}
-                {s.label} <span className={active ? "text-white/80" : "text-muted"}>{c.done}/{c.total}</span>
+                {s.label} <span className={`ml-1 rounded-full px-2 py-0.5 text-xs ${active ? "bg-white/25 text-white" : "bg-gray-100 text-muted"}`}>{c.done}/{c.total}</span>
               </button>
             );
           })}
-        </nav>
+        </SectionTabs>
       </header>
 
       {linkClosed && (
@@ -269,27 +269,27 @@ export default function ReviewApp({ token, sections, entries: dbEntries, notes }
 
       <div className="mx-auto grid max-w-[1600px] gap-6 px-4 py-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
         <main className="min-w-0 space-y-4">
-          <details className="rounded-2xl border border-line bg-white p-4 text-sm text-ink" open={!totalDone}>
+          <details className="rounded-2xl border-2 border-brand/40 bg-brand-soft p-4 text-sm text-ink" open={!totalDone}>
             <summary className="cursor-pointer text-base font-semibold"><i className="fa-solid fa-circle-question mr-1.5 text-brand" aria-hidden="true"></i>วิธีตรวจ (อ่านครั้งแรกครั้งเดียว)</summary>
             <ol className="mt-3 space-y-2.5">
               <li className="flex gap-2"><span className="step-no">1</span><span>เลือกส่วนที่จะตรวจจาก<b>แถบด้านบน</b> แล้วอ่านข้อความในแต่ละกล่อง</span></li>
-              <li className="flex gap-2"><span className="step-no">2</span><span>อยากรู้ว่าข้อความอยู่ตรงไหนของเว็บ กด <span className="chip-demo border-brand text-brand"><i className="fa-solid fa-location-dot" aria-hidden="true"></i> ดูตำแหน่งบนเว็บ</span> หน้าเว็บจะเปิดพร้อมวงข้อความด้วยกรอบสีแดง</span></li>
+              <li className="flex gap-2"><span className="step-no">2</span><span>อยากรู้ว่าข้อความอยู่ตรงไหนของเว็บ กด <span className="chip-demo border-brand bg-brand text-white"><i className="fa-solid fa-location-dot" aria-hidden="true"></i> ดูตำแหน่งบนเว็บ</span> หน้าเว็บจะเปิดพร้อมวงข้อความด้วยกรอบสีแดง</span></li>
               <li className="flex gap-2"><span className="step-no">3</span><span>เลือกหนึ่งอย่างในแต่ละกล่อง:
                 <span className="mt-1.5 flex flex-wrap gap-1.5">
-                  <span className="chip-demo border-emerald-600 text-emerald-700"><i className="fa-solid fa-check" aria-hidden="true"></i> ถูกต้อง ไม่ต้องแก้</span>
-                  <span className="chip-demo border-amber-500 text-amber-800"><i className="fa-solid fa-pen" aria-hidden="true"></i> ขอแก้ข้อความ</span>
-                  <span className="chip-demo border-blue-500 text-blue-700"><i className="fa-solid fa-comment" aria-hidden="true"></i> เขียนหมายเหตุ</span>
+                  <span className="chip-demo border-emerald-500 bg-emerald-50 text-emerald-800"><i className="fa-solid fa-check" aria-hidden="true"></i> ถูกต้อง ไม่ต้องแก้</span>
+                  <span className="chip-demo border-amber-400 bg-amber-50 text-amber-900"><i className="fa-solid fa-pen" aria-hidden="true"></i> ขอแก้ข้อความ</span>
+                  <span className="chip-demo border-blue-400 bg-blue-50 text-blue-800"><i className="fa-solid fa-comment" aria-hidden="true"></i> เขียนหมายเหตุ</span>
                 </span></span></li>
               <li className="flex gap-2"><span className="step-no">4</span><span>ไม่ต้องกดบันทึก ระบบบันทึกให้เอง ปิดหน้านี้แล้วกลับมาทำต่อด้วยลิงก์เดิมได้</span></li>
             </ol>
           </details>
 
-          <section className="rounded-2xl border border-line bg-white p-4">
-            <label htmlFor="general-note" className="font-semibold text-ink"><i className="fa-solid fa-envelope-open-text mr-1.5 text-brand" aria-hidden="true"></i>ฝากข้อความถึงทีมงาน (เรื่องทั่วไป)</label>
+          <section className="rounded-2xl border-2 border-violet-300 bg-violet-50 p-4">
+            <label htmlFor="general-note" className="font-semibold text-ink"><i className="fa-solid fa-envelope-open-text mr-1.5 text-violet-600" aria-hidden="true"></i>ฝากข้อความถึงทีมงาน (เรื่องทั่วไป)</label>
             <p className="mb-2 text-xs text-muted">เรื่องที่ไม่ได้อยู่ที่ข้อความใดข้อความหนึ่ง เช่น ภาพ สี ลำดับ หรือสิ่งที่อยากให้เพิ่ม</p>
             <textarea id="general-note" rows={3} value={general.note} maxLength={3000}
               onChange={(e) => change(GENERAL_KEY, { note: e.target.value })} onBlur={() => drafts[GENERAL_KEY]?.state === "idle" && void save(GENERAL_KEY)}
-              className="review-box w-full rounded-xl border border-line px-3 py-2 text-sm" placeholder="พิมพ์หมายเหตุที่นี่" />
+              className="review-box w-full rounded-xl border-2 border-violet-200 bg-white px-3 py-2 text-sm" placeholder="พิมพ์หมายเหตุที่นี่" />
             <SaveState draft={drafts[GENERAL_KEY]} />
           </section>
 
@@ -303,7 +303,7 @@ export default function ReviewApp({ token, sections, entries: dbEntries, notes }
             <div className="grid w-full grid-cols-3 overflow-hidden rounded-full border border-line bg-white text-xs sm:flex sm:w-auto sm:text-sm" role="group" aria-label="เลือกว่าจะแสดงข้อความไหน">
               {([["all", "ทั้งหมด", inSection.length], ["todo", "ยังไม่ตรวจ", sectionTodo], ["done", "ตรวจแล้ว", inSection.length - sectionTodo]] as const).map(([id, label, n]) => (
                 <button key={id} type="button" onClick={() => setFilter(id)} aria-pressed={filter === id}
-                  className={`whitespace-nowrap px-2 py-2.5 sm:px-3.5 ${filter === id ? "bg-brand font-medium text-white" : "text-ink hover:bg-brand-soft"}`}>{label} ({n})</button>
+                  className={`whitespace-nowrap px-2 py-2.5 font-medium sm:px-3.5 ${filter === id ? (id === "done" ? "bg-emerald-600 text-white" : id === "todo" ? "bg-gray-700 text-white" : "bg-brand text-white") : "text-ink hover:bg-brand-soft"}`}>{label} ({n})</button>
               ))}
             </div>
           </div>
@@ -342,7 +342,7 @@ export default function ReviewApp({ token, sections, entries: dbEntries, notes }
           {sectionTodo > 0 && visible.length > 0 && (
             <div className="pointer-events-none sticky bottom-4 z-20 flex justify-end pt-2">
               <button type="button" onClick={nextTodo}
-                className="pointer-events-auto rounded-full bg-ink px-5 py-3 text-sm font-medium text-white shadow-lg hover:bg-black">
+                className="pointer-events-auto rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white shadow-xl ring-4 ring-white hover:bg-brand-dark">
                 <i className="fa-solid fa-arrow-down mr-2" aria-hidden="true"></i>ไปข้อความถัดไปที่ยังไม่ตรวจ (เหลือ {sectionTodo})
               </button>
             </div>
@@ -355,19 +355,73 @@ export default function ReviewApp({ token, sections, entries: dbEntries, notes }
   );
 }
 
+/** The section tabs: one row that scrolls sideways, with arrow buttons, the mouse wheel or a swipe. */
+function SectionTabs({ active, children }: { active: string; children: React.ReactNode }) {
+  const bar = useRef<HTMLElement>(null);
+  const [edge, setEdge] = useState({ left: false, right: false });
+  const measure = useCallback(() => {
+    const el = bar.current;
+    if (!el) return;
+    setEdge({ left: el.scrollLeft > 4, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 });
+  }, []);
+  useEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    measure();
+    // A mouse wheel turns into a sideways scroll.
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || el.scrollWidth <= el.clientWidth) return;
+      e.preventDefault();
+      el.scrollBy({ left: e.deltaY });
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("resize", measure);
+    return () => { el.removeEventListener("wheel", onWheel); window.removeEventListener("resize", measure); };
+  }, [measure]);
+  // Keep the chosen tab in view.
+  useEffect(() => {
+    bar.current?.querySelector<HTMLElement>("[aria-pressed='true']")?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+  }, [active]);
+  const scroll = (dir: 1 | -1) => bar.current?.scrollBy({ left: dir * Math.max(200, (bar.current?.clientWidth ?? 400) * 0.7), behavior: "smooth" });
+  const arrow = "absolute top-0 z-10 grid h-10 w-10 place-items-center rounded-full border-2 border-brand bg-white text-brand shadow-md hover:bg-brand hover:text-white";
+  return (
+    <div className="relative mx-auto max-w-[1600px] px-4 pb-3">
+      {edge.left && (
+        <>
+          <div className="pointer-events-none absolute inset-y-0 left-4 w-16 bg-gradient-to-r from-white to-transparent" aria-hidden="true" />
+          <button type="button" onClick={() => scroll(-1)} className={`${arrow} left-2`} aria-label="เลื่อนดูส่วนก่อนหน้า">
+            <i className="fa-solid fa-chevron-left" aria-hidden="true"></i>
+          </button>
+        </>
+      )}
+      <nav ref={bar} onScroll={measure} className="review-tabs flex gap-1.5 overflow-x-auto scroll-smooth pb-1.5" aria-label="ส่วนของเว็บไซต์">
+        {children}
+      </nav>
+      {edge.right && (
+        <>
+          <div className="pointer-events-none absolute inset-y-0 right-4 w-16 bg-gradient-to-l from-white to-transparent" aria-hidden="true" />
+          <button type="button" onClick={() => scroll(1)} className={`${arrow} right-2`} aria-label="เลื่อนดูส่วนถัดไป">
+            <i className="fa-solid fa-chevron-right" aria-hidden="true"></i>
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
 function SaveState({ draft }: { draft?: Draft }) {
   if (!draft) return null;
   if (draft.state === "saving") return <span className="text-xs text-muted"><i className="fa-solid fa-spinner fa-spin mr-1" aria-hidden="true"></i>กำลังบันทึก…</span>;
-  if (draft.state === "saved") return <span className="text-xs font-medium text-emerald-700"><i className="fa-solid fa-circle-check mr-1" aria-hidden="true"></i>บันทึกแล้ว</span>;
-  if (draft.state === "error") return <span role="alert" className="text-xs font-medium text-red-600"><i className="fa-solid fa-triangle-exclamation mr-1" aria-hidden="true"></i>{draft.error}</span>;
+  if (draft.state === "saved") return <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800"><i className="fa-solid fa-circle-check mr-1" aria-hidden="true"></i>บันทึกแล้ว</span>;
+  if (draft.state === "error") return <span role="alert" className="rounded-lg bg-red-600 px-2.5 py-1 text-xs font-semibold text-white"><i className="fa-solid fa-triangle-exclamation mr-1" aria-hidden="true"></i>{draft.error}</span>;
   return null;
 }
 
 const STATUS = {
-  todo: { text: "ยังไม่ตรวจ", cls: "bg-gray-100 text-gray-600", icon: "fa-regular fa-circle" },
-  ok: { text: "ถูกต้องแล้ว", cls: "bg-emerald-50 text-emerald-700", icon: "fa-solid fa-check" },
-  edit: { text: "ขอแก้ข้อความ", cls: "bg-amber-50 text-amber-800", icon: "fa-solid fa-pen" },
-  note: { text: "มีหมายเหตุ", cls: "bg-blue-50 text-blue-700", icon: "fa-solid fa-comment" },
+  todo: { text: "ยังไม่ตรวจ", cls: "bg-gray-200 text-gray-700", icon: "fa-regular fa-circle", card: "border-line border-l-gray-300" },
+  ok: { text: "ถูกต้องแล้ว", cls: "bg-emerald-600 text-white", icon: "fa-solid fa-check", card: "border-emerald-200 border-l-emerald-500 bg-emerald-50/40" },
+  edit: { text: "ขอแก้ข้อความ", cls: "bg-amber-400 text-amber-950", icon: "fa-solid fa-pen", card: "border-amber-200 border-l-amber-400 bg-amber-50/40" },
+  note: { text: "มีหมายเหตุ", cls: "bg-blue-600 text-white", icon: "fa-solid fa-comment", card: "border-blue-200 border-l-blue-500 bg-blue-50/40" },
 } as const;
 
 function EntryCard({ entry, draft, active, onChange, onBlur, onShow }: {
@@ -408,23 +462,25 @@ function EntryCard({ entry, draft, active, onChange, onBlur, onShow }: {
   const startNote = () => { setNoting(true); focus(noteBox); };
   const removeNote = () => { onChange({ note: "" }, true); setNoting(false); };
 
-  const action = (on: boolean, colors: string) =>
-    `inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border-2 px-3 py-2.5 text-sm font-medium transition ${on ? colors : "border-line bg-white text-ink hover:border-gray-400"}`;
+  const action = (on: boolean, solid: string, soft: string) =>
+    `inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border-2 px-3 py-3 text-sm font-semibold shadow-sm transition active:scale-[.98] ${on ? solid : soft}`;
 
   return (
     <li id={id} data-todo={status === "todo"}
-      className={`rounded-2xl border bg-white p-4 shadow-sm transition sm:p-5 ${active ? "border-brand ring-2 ring-brand/30" : status !== "todo" ? "border-emerald-200" : "border-line"}`}>
+      className={`rounded-2xl border border-l-[6px] bg-white p-4 shadow-sm transition sm:p-5 ${STATUS[status].card} ${active ? "ring-4 ring-brand/30" : ""}`}>
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-ink">{entry.label}</span>
+        <span className="rounded-full border border-brand/30 bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand-dark">{entry.label}</span>
         {entry.pages && entry.pages > 1 && <span className="text-xs text-muted">ใช้ใน {entry.pages} หน้า</span>}
-        <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS[status].cls}`}>
+        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS[status].cls}`}>
           <i className={`${STATUS[status].icon} mr-1`} aria-hidden="true"></i>{STATUS[status].text}
         </span>
         <span className="ml-auto"><SaveState draft={draft.state === "idle" ? undefined : draft} /></span>
       </div>
 
-      <p className="text-xs font-semibold text-muted">ข้อความบนเว็บตอนนี้</p>
-      <p className={`mt-0.5 whitespace-pre-line text-base leading-relaxed text-ink ${long && !open ? "line-clamp-6" : ""}`}>{entry.original}</p>
+      <div className="rounded-xl border border-line bg-white px-3.5 py-2.5">
+        <p className="text-xs font-bold text-muted">ข้อความบนเว็บตอนนี้</p>
+        <p className={`mt-0.5 whitespace-pre-line text-base leading-relaxed text-ink ${long && !open ? "line-clamp-6" : ""}`}>{entry.original}</p>
+      </div>
       {long && (
         <button type="button" className="mt-1 text-sm font-medium text-brand underline" onClick={() => setOpen((v) => !v)}>
           {open ? "ย่อข้อความ" : "อ่านข้อความทั้งหมด"}
@@ -432,31 +488,33 @@ function EntryCard({ entry, draft, active, onChange, onBlur, onShow }: {
       )}
 
       <div className="mt-4 grid grid-cols-2 gap-2 2xl:grid-cols-4">
-        <button type="button" onClick={onShow} className={active ? action(true, "border-brand bg-brand-soft text-brand-dark") : action(true, "border-brand/50 bg-white text-brand hover:border-brand")}>
+        <button type="button" onClick={onShow} className={action(active, "border-brand-dark bg-brand-dark text-white", "border-brand bg-brand text-white hover:bg-brand-dark")}>
           <i className="fa-solid fa-location-dot" aria-hidden="true"></i>ดูตำแหน่งบนเว็บ
         </button>
-        <button type="button" onClick={approve} aria-pressed={draft.approved} className={action(draft.approved, "border-emerald-600 bg-emerald-600 text-white")}>
+        <button type="button" onClick={approve} aria-pressed={draft.approved} className={action(draft.approved, "border-emerald-600 bg-emerald-600 text-white ring-2 ring-emerald-300", "border-emerald-500 bg-emerald-50 text-emerald-800 hover:bg-emerald-100")}>
           <i className="fa-solid fa-check" aria-hidden="true"></i>{draft.approved ? "ถูกต้องแล้ว" : "ถูกต้อง ไม่ต้องแก้"}
         </button>
-        <button type="button" onClick={startEdit} aria-pressed={editing} className={action(editing, "border-amber-500 bg-amber-50 text-amber-900")}>
+        <button type="button" onClick={startEdit} aria-pressed={editing} className={action(editing, "border-amber-500 bg-amber-400 text-amber-950 ring-2 ring-amber-200", "border-amber-400 bg-amber-50 text-amber-900 hover:bg-amber-100")}>
           <i className="fa-solid fa-pen" aria-hidden="true"></i>ขอแก้ข้อความ
         </button>
-        <button type="button" onClick={startNote} aria-pressed={noting} className={action(noting, "border-blue-500 bg-blue-50 text-blue-800")}>
+        <button type="button" onClick={startNote} aria-pressed={noting} className={action(noting, "border-blue-600 bg-blue-600 text-white ring-2 ring-blue-200", "border-blue-400 bg-blue-50 text-blue-800 hover:bg-blue-100")}>
           <i className="fa-solid fa-comment" aria-hidden="true"></i>เขียนหมายเหตุ
         </button>
       </div>
 
       {editing && (
-        <div className="mt-3 rounded-xl border-2 border-amber-300 bg-amber-50/60 p-3">
+        <div className="mt-3 rounded-xl border-2 border-amber-400 bg-amber-50 p-3">
           <label htmlFor={`${id}-s`} className="mb-1 block text-sm font-semibold text-amber-900">
             <i className="fa-solid fa-pen mr-1.5" aria-hidden="true"></i>แก้ข้อความในกล่องนี้ได้เลย
           </label>
           <p className="mb-2 text-xs text-amber-900/80">ใส่ข้อความเดิมไว้ให้แล้ว ลบหรือพิมพ์เพิ่มเฉพาะคำที่ต้องการเปลี่ยน</p>
           <textarea ref={editBox} id={`${id}-s`} rows={long ? 8 : 3} value={draft.suggestion} maxLength={10000}
             onChange={(e) => onChange({ suggestion: e.target.value, approved: false })} onBlur={onBlur}
-            className="review-box w-full rounded-xl border border-amber-300 px-3 py-2 text-base leading-relaxed" />
+            className="review-box w-full rounded-xl border-2 border-amber-300 bg-white px-3 py-2 text-base leading-relaxed" />
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            {!edited && <span className="text-xs text-amber-900/80">ยังไม่ได้เปลี่ยนคำใด</span>}
+            {edited
+              ? <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-xs font-semibold text-amber-950"><i className="fa-solid fa-pen mr-1" aria-hidden="true"></i>มีคำที่ขอแก้แล้ว</span>
+              : <span className="text-xs font-medium text-amber-900">ยังไม่ได้เปลี่ยนคำใด แก้ในกล่องด้านบนได้เลย</span>}
             <button type="button" onClick={cancelEdit} className="ml-auto rounded-full border border-amber-400 bg-white px-3.5 py-1.5 text-sm text-amber-900 hover:bg-amber-100">
               <i className="fa-solid fa-rotate-left mr-1.5" aria-hidden="true"></i>ยกเลิก ไม่ขอแก้แล้ว
             </button>
@@ -465,13 +523,13 @@ function EntryCard({ entry, draft, active, onChange, onBlur, onShow }: {
       )}
 
       {noting && (
-        <div className="mt-3 rounded-xl border-2 border-blue-200 bg-blue-50/60 p-3">
+        <div className="mt-3 rounded-xl border-2 border-blue-400 bg-blue-50 p-3">
           <label htmlFor={`${id}-n`} className="mb-2 block text-sm font-semibold text-blue-900">
             <i className="fa-solid fa-comment mr-1.5" aria-hidden="true"></i>หมายเหตุถึงทีมงาน
           </label>
           <textarea ref={noteBox} id={`${id}-n`} rows={2} value={draft.note} maxLength={3000}
             onChange={(e) => onChange({ note: e.target.value })} onBlur={onBlur}
-            placeholder="เช่น ขอให้ตรวจข้อมูลกับชุมชนอีกครั้ง" className="review-box w-full rounded-xl border border-blue-200 px-3 py-2 text-base" />
+            placeholder="เช่น ขอให้ตรวจข้อมูลกับชุมชนอีกครั้ง" className="review-box w-full rounded-xl border-2 border-blue-200 bg-white px-3 py-2 text-base" />
           <div className="mt-2 flex justify-end">
             <button type="button" onClick={removeNote} className="rounded-full border border-blue-300 bg-white px-3.5 py-1.5 text-sm text-blue-900 hover:bg-blue-100">
               <i className="fa-solid fa-trash-can mr-1.5" aria-hidden="true"></i>ลบหมายเหตุ
@@ -541,7 +599,7 @@ function PagePreview({ preview, onClose }: { preview: Preview | null; onClose: (
   return (
     <aside className={`${preview ? "fixed inset-0 z-50 flex" : "hidden"} flex-col bg-white lg:sticky lg:top-[120px] lg:z-auto lg:flex lg:h-[calc(100vh-136px)] lg:rounded-2xl lg:border lg:border-line lg:shadow-sm`}>
       <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2 text-sm">
-        <button type="button" onClick={onClose} className="rounded-full bg-ink px-4 py-2 text-sm font-medium text-white lg:hidden">
+        <button type="button" onClick={onClose} className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white shadow lg:hidden">
           <i className="fa-solid fa-arrow-left mr-1.5" aria-hidden="true"></i>กลับไปที่รายการ
         </button>
         <span className="hidden font-semibold text-ink lg:inline"><i className="fa-solid fa-display mr-1.5 text-brand" aria-hidden="true"></i>หน้าเว็บจริง</span>
@@ -558,7 +616,7 @@ function PagePreview({ preview, onClose }: { preview: Preview | null; onClose: (
             </div>
           </div>
           {preview && (
-            <button type="button" onClick={() => highlight(preview)} className="rounded-full border border-line px-3 py-1.5 text-xs text-ink hover:border-brand">
+            <button type="button" onClick={() => highlight(preview)} className="rounded-full border-2 border-red-300 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100">
               <i className="fa-solid fa-crosshairs mr-1" aria-hidden="true"></i>วงข้อความอีกครั้ง
             </button>
           )}
@@ -570,7 +628,7 @@ function PagePreview({ preview, onClose }: { preview: Preview | null; onClose: (
         </div>
       </div>
       {message && (
-        <p className={`px-3 py-1.5 text-xs ${status === "missing" ? "bg-amber-50 text-amber-800" : status === "found" ? "bg-red-50 text-red-700" : "bg-paper text-muted"}`}>{message}</p>
+        <p className={`px-3 py-1.5 text-xs ${status === "missing" ? "bg-amber-400 font-semibold text-amber-950" : status === "found" ? "bg-red-600 font-semibold text-white" : "bg-paper text-muted"}`}>{message}</p>
       )}
       <div className="relative min-h-0 flex-1 overflow-hidden bg-paper">
         {!preview && (

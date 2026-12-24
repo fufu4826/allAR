@@ -22,7 +22,7 @@
     "drizzle-orm": "^0.45.4",
     "file-type": "^22.3.0",
     "leaflet": "^1.9.4",
-    "mysql2": "^3.24.6",
+    "mysql2": "^3.27.0",
     "next": "16.4.5",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -49,5 +49,10 @@
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5"
+  },
+  "overrides": {
+    "@esbuild-kit/core-utils": {
+      "esbuild": "^0.25.0"
+    }
   }
 }

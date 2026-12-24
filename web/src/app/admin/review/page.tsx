@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { headers } from "next/headers";
 import { requireAdmin } from "@/lib/auth";
 import { activeReviewToken, databaseValue, parseDbKey, reviewSections } from "@/lib/review";
-import { GENERAL_KEY } from "@/lib/reviewText";
+import { GENERAL_KEY, sitePath } from "@/lib/reviewText";
 import { resolveSiteUrl } from "@/lib/siteUrl";
 import { db } from "@/db";
 import { reviewNotes } from "@/db/schema";
@@ -53,7 +53,7 @@ async function ReviewAdmin() {
                   ? <span className="rounded-full bg-amber-400 px-2.5 py-0.5 font-semibold text-amber-950"><i className="fa-solid fa-pen mr-1" aria-hidden="true"></i>ขอแก้ข้อความ</span>
                   : <span className="rounded-full bg-blue-600 px-2.5 py-0.5 font-semibold text-white"><i className="fa-solid fa-comment mr-1" aria-hidden="true"></i>มีหมายเหตุ</span>}
               {!isDb && <span className="rounded-full border border-violet-300 bg-violet-50 px-2.5 py-0.5 font-medium text-violet-800"><i className="fa-solid fa-code mr-1" aria-hidden="true"></i>ข้อความในโค้ด ส่งให้ทีมพัฒนาแก้ แล้วกด “จัดการเรียบร้อยแล้ว”</span>}
-              <a href={r.page} target="_blank" rel="noopener" className="font-semibold text-brand underline"><i className="fa-solid fa-location-dot mr-1" aria-hidden="true"></i>ดูหน้านี้บนเว็บ</a>
+              <a href={sitePath(r.page)} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand underline"><i className="fa-solid fa-location-dot mr-1" aria-hidden="true"></i>ดูหน้านี้บนเว็บ</a>
               <span className="ml-auto text-muted">{when(r.updatedAt)}</span>
             </div>
             <div className="grid gap-3 md:grid-cols-2">

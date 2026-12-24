@@ -60,6 +60,20 @@ export function isReviewableText(text: string): boolean {
   return t.length >= 2 && /[A-Za-z\u0e01-\u0e2e\u0e30-\u0e4c]/.test(t);
 }
 
+/**
+ * A page of this site, as the reviewer's browser reports it, or "/" when it is anything else.
+ * The admin page turns it into a link, so "//other.site", "/\other.site" and paths with control
+ * characters (browsers drop tabs and newlines, which can turn "/\t/x" into "//x") must not pass.
+ */
+export function sitePath(value: string): string {
+  if (!/^\/(?![/\\])/.test(value) || /[\\\u0000-\u001f\u007f]/.test(value)) return "/";
+  try {
+    return new URL(value, "https://site.invalid").origin === "https://site.invalid" ? value : "/";
+  } catch {
+    return "/";
+  }
+}
+
 export const DB_KEY = /^(community|collection|item):([A-Za-z0-9_-]{1,32}):(name|shortName|tagline|tags|location|description)$/;
 export const UI_KEY = /^ui:[0-9a-f]{16}$/;
 export const GENERAL_KEY = "general:note";

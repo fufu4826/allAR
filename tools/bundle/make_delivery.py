@@ -32,8 +32,8 @@ def main():
     sql = open(dump, encoding="utf-8").read()
     if "Dump completed" not in sql:
         sys.exit("dump looks incomplete (no 'Dump completed' line)")
-    if re.search(r"INSERT INTO `(admins|sessions|login_attempts|audit_logs)`", sql):
-        sys.exit("dump contains admin, session or audit rows; it must carry content only")
+    if re.search(r"INSERT INTO `(admins|sessions|login_attempts|audit_logs|page_stats|review_links|review_notes)`", sql):
+        sys.exit("dump contains admin, session, audit, statistics or wording-review rows; it must carry content only")
 
     refs = sorted(set(re.findall(r"/uploads/([^'\",)\\]+)", sql)))
     files = sorted(

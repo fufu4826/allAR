@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { collections, items } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
 import { audit } from "@/lib/audit";
+import { deleteUnusedUploads } from "@/lib/uploadRefs";
 import { deleteUpload, saveUpload, UploadError } from "@/lib/uploads";
 import { changedFields } from "../labels";
 
@@ -258,10 +259,8 @@ export async function updateItemAction(
       })
       .where(eq(items.id, id));
 
-    // Delete old files after successful DB update
-    for (const f of oldToDelete) {
-      await deleteUpload(f).catch(() => {});
-    }
+    // Delete old files after successful DB update (a file another row still shows is kept)
+    await deleteUnusedUploads(oldToDelete);
 
     await audit(admin.id, "update", "item", id, {
       name: data.name,
@@ -305,10 +304,7 @@ export async function deleteItemAction(id: string): Promise<{ error?: string }> 
     ].filter(Boolean) as string[];
 
     await db.delete(items).where(eq(items.id, id));
-
-    for (const f of filesToDelete) {
-      await deleteUpload(f).catch(() => {});
-    }
+    await deleteUnusedUploads(filesToDelete);
 
     await audit(admin.id, "delete", "item", id, { name: existing.name });
     revalidateTag("content", { expire: 0 });

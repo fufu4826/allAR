@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { communities } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
 import { audit } from "@/lib/audit";
+import { deleteUnusedUploads } from "@/lib/uploadRefs";
 import { deleteUpload, saveUpload, UploadError } from "@/lib/uploads";
 import { changedFields } from "../labels";
 import { parseYouTubeId } from "@/lib/youtube";
@@ -176,13 +177,11 @@ export async function updateCommunityAction(
       .where(eq(communities.id, id));
 
     // If new cover uploaded successfully and old cover existed, delete old cover
-    if (newUploadedPath && existing.coverPath && existing.coverPath !== newUploadedPath) {
-      await deleteUpload(existing.coverPath).catch(() => {});
-    }
-    // Same for the video: replaced or removed, the old file goes.
-    if (existing.videoPath && existing.videoPath !== videoPath) {
-      await deleteUpload(existing.videoPath).catch(() => {});
-    }
+    // Same for the video: replaced or removed, the old file goes (unless another row still shows it).
+    await deleteUnusedUploads([
+      newUploadedPath && existing.coverPath !== newUploadedPath ? existing.coverPath : null,
+      existing.videoPath !== videoPath ? existing.videoPath : null,
+    ]);
 
     const after = { ...data, coverPath, videoPath };
     await audit(admin.id, "update", "community", id, { name: data.shortName, changed: changedFields(existing, after, COMMUNITY_FIELDS) });

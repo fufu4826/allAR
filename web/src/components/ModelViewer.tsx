@@ -54,6 +54,7 @@ export default function ModelViewer({
       ...g.ModelViewerElement,
       ktx2TranscoderLocation: "/decoders/basis/",
       meshoptDecoderLocation: "/decoders/meshopt_decoder.js",
+      dracoDecoderLocation: "/decoders/draco/",
     };
     import("@google/model-viewer").then(() => setReady(true));
   }, []);

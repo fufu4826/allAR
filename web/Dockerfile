@@ -10,7 +10,9 @@ ENV DATABASE_URL=mysql://build:build@127.0.0.1:3306/build
 RUN npm run build \
     && rm -rf .next/standalone/node_modules/sharp .next/standalone/node_modules/@img
 
-# Install only the direct dependencies of the two administrative scripts.
+# Install only the direct dependencies of the two administrative scripts (exact versions from the
+# lockfile). They go to scripts/node_modules, next to the scripts, so they never replace the
+# packages the site itself runs with in /app/node_modules.
 FROM node:24-bookworm-slim AS script-deps
 WORKDIR /scripts-deps
 COPY package-lock.json ./
@@ -34,7 +36,7 @@ COPY --from=build --chown=app:app /app/.next/static ./.next/static
 COPY --from=build --chown=app:app /app/public ./public
 COPY --from=build --chown=app:app /app/drizzle ./drizzle
 COPY --from=build --chown=app:app /app/scripts/migrate.mjs /app/scripts/create-admin.mjs ./scripts/
-COPY --from=script-deps --chown=app:app /scripts-deps/node_modules ./node_modules
+COPY --from=script-deps --chown=app:app /scripts-deps/node_modules ./scripts/node_modules
 COPY --chown=app:app docker-entrypoint.sh ./docker-entrypoint.sh
 USER app
 EXPOSE 3000

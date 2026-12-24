@@ -79,29 +79,31 @@ export async function toggleAdminStatusAction(
 ): Promise<{ error?: string; success?: boolean }> {
   const currentAdmin = await requireAdmin();
 
-  if (targetId === currentAdmin.id) {
-    return { error: "ไม่สามารถระงับการใช้งานบัญชีของตนเองได้" };
-  }
-
   const [target] = await db
     .select()
     .from(admins)
-    .where(eq(admins.id, targetId))
+    .where(eq(admins.id, String(targetId)))
     .limit(1);
 
   if (!target) {
     return { error: "ไม่พบบัญชีผู้ดูแลที่ต้องการดำเนินการ" };
   }
 
+  // Compare the row the database found, not the id that was sent: the id column compares
+  // without case, so a differently written id could still reach one's own account.
+  if (target.id === currentAdmin.id) {
+    return { error: "ไม่สามารถระงับการใช้งานบัญชีของตนเองได้" };
+  }
+
   try {
-    await db.update(admins).set({ isActive: activate }).where(eq(admins.id, targetId));
+    await db.update(admins).set({ isActive: activate }).where(eq(admins.id, target.id));
 
     // When deactivated, invalidate all active sessions for this admin
     if (!activate) {
-      await db.delete(sessions).where(eq(sessions.adminId, targetId));
+      await db.delete(sessions).where(eq(sessions.adminId, target.id));
     }
 
-    await audit(currentAdmin.id, activate ? "activate" : "deactivate", "admin", targetId, {
+    await audit(currentAdmin.id, activate ? "activate" : "deactivate", "admin", target.id, {
       username: target.username,
     });
 
@@ -122,11 +124,17 @@ export async function resetAdminPasswordAction(
   const [target] = await db
     .select()
     .from(admins)
-    .where(eq(admins.id, targetId))
+    .where(eq(admins.id, String(targetId)))
     .limit(1);
 
   if (!target) {
     return { error: "ไม่พบบัญชีผู้ดูแล" };
+  }
+
+  // One's own password changes only on the account page, which asks for the current password,
+  // so a session left open on someone else's computer cannot be used to take over the account.
+  if (target.id === currentAdmin.id) {
+    return { error: "เปลี่ยนรหัสผ่านของตัวเองได้ที่หน้า “บัญชีของฉัน”" };
   }
 
   const newPassword = String(formData.get("newPassword") || "").trim();
@@ -140,12 +148,12 @@ export async function resetAdminPasswordAction(
   try {
     const passwordHash = await hashPassword(newPassword);
 
-    await db.update(admins).set({ passwordHash }).where(eq(admins.id, targetId));
+    await db.update(admins).set({ passwordHash }).where(eq(admins.id, target.id));
 
     // Invalidate existing sessions so the admin must re-authenticate with the new password
-    await db.delete(sessions).where(eq(sessions.adminId, targetId));
+    await db.delete(sessions).where(eq(sessions.adminId, target.id));
 
-    await audit(currentAdmin.id, "reset_password", "admin", targetId, {
+    await audit(currentAdmin.id, "reset_password", "admin", target.id, {
       username: target.username,
     });
 

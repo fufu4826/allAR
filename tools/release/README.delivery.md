@@ -41,9 +41,9 @@
 
 ดูขั้นตอนทั้งหมดได้ที่ **[deploy/README.md](deploy/README.md)** โดยสรุปดังนี้
 
-1. เครื่องเซิร์ฟเวอร์ต้องมี Docker Engine และ Docker Compose v2, RAM อย่างน้อย 2 GB, พื้นที่ดิสก์ว่างอย่างน้อย 20 GB
-2. โคลน repository นี้ ตั้งค่าไฟล์ `deploy/.env` แล้วสั่ง `docker compose up -d --build`
-3. นำเข้าชุดข้อมูลเริ่มต้น (ส่งแยกต่างหาก) ด้วย `sh import-bundle.sh`
+1. เครื่องเซิร์ฟเวอร์ต้องมี Docker Engine และ Docker Compose v2, RAM อย่างน้อย 2 GB, พื้นที่ดิสก์ว่างอย่างน้อย 40 GB
+2. โคลน repository นี้ แล้วทำงานในโฟลเดอร์ `deploy/` ทุกขั้นตอน (`cd deploy`): ตั้งค่าไฟล์ `.env` แล้วสั่ง `docker compose up -d --build`
+3. นำเข้าชุดข้อมูลเริ่มต้น (ส่งแยกต่างหาก) ด้วย `sh import-bundle.sh` (บน Windows ที่ไม่มี `sh` ใช้คำสั่งในคู่มือข้อ 4.3)
 4. สร้างบัญชีผู้ดูแลระบบคนแรก
 5. ตั้งค่าโดเมน HTTPS และ reverse proxy (ระบบ AR บนโทรศัพท์ทำงานได้เฉพาะผ่าน HTTPS)
 

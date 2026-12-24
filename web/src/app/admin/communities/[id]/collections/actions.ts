@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { collections, communities, items } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
 import { audit } from "@/lib/audit";
+import { deleteUnusedUploads } from "@/lib/uploadRefs";
 import { deleteUpload, saveUpload, UploadError } from "@/lib/uploads";
 import { changedFields } from "../../../labels";
 
@@ -143,9 +144,7 @@ export async function updateCollectionAction(
       })
       .where(eq(collections.id, id));
 
-    if (newUploadedPath && existing.imagePath && existing.imagePath !== newUploadedPath) {
-      await deleteUpload(existing.imagePath).catch(() => {});
-    }
+    if (newUploadedPath && existing.imagePath !== newUploadedPath) await deleteUnusedUploads([existing.imagePath]);
 
     await audit(admin.id, "update", "collection", id, {
       name: data.name,
@@ -188,7 +187,7 @@ export async function deleteCollectionAction(id: string): Promise<{ error?: stri
 
   try {
     await db.delete(collections).where(eq(collections.id, id));
-    if (existing.imagePath) await deleteUpload(existing.imagePath).catch(() => {});
+    await deleteUnusedUploads([existing.imagePath]);
 
     await audit(admin.id, "delete", "collection", id, { name: existing.name });
     revalidateTag("content", { expire: 0 });

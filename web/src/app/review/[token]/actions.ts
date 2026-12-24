@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { reviewNotes } from "@/db/schema";
 import { databaseValue, isReviewToken, parseDbKey } from "@/lib/review";
-import { GENERAL_KEY, NOTE_MAX, normalizeText, SUGGESTION_MAX, UI_KEY, UI_ORIGINAL_MAX, uiKey } from "@/lib/reviewText";
+import { GENERAL_KEY, NOTE_MAX, normalizeText, sitePath, SUGGESTION_MAX, UI_KEY, UI_ORIGINAL_MAX, uiKey } from "@/lib/reviewText";
 
 export type SaveInput = {
   key: string;
@@ -31,7 +31,7 @@ export async function saveReviewNote(token: string, input: SaveInput): Promise<S
   const note = clip(input.note, NOTE_MAX).trim();
   const approved = input.approved === true;
   const section = clip(input.section, 64) || "general";
-  const page = clip(input.page, 255).startsWith("/") ? clip(input.page, 255) : "/";
+  const page = sitePath(clip(input.page, 255));
   const label = clip(input.label, 255);
 
   let original: string;

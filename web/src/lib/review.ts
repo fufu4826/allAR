@@ -1,6 +1,6 @@
 import "server-only";
 
-import { randomBytes } from "node:crypto";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import { desc, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { collections, communities, items, reviewLinks, reviewNotes } from "@/db/schema";
@@ -18,7 +18,12 @@ export async function activeReviewToken(): Promise<string | null> {
 
 export async function isReviewToken(token: string): Promise<boolean> {
   if (!TOKEN.test(token)) return false;
-  return (await activeReviewToken()) === token;
+  const active = await activeReviewToken();
+  if (!active) return false;
+  // Constant-time comparison, so response timing says nothing about how much of a guess is right.
+  const a = Buffer.from(active);
+  const b = Buffer.from(token);
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 /** A new link; every older one stops working. */

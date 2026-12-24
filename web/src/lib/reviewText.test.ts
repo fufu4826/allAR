@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DB_KEY, isReviewableText, normalizeText, textHash, UI_KEY, uiKey, wordingOf } from "./reviewText";
+import { DB_KEY, isReviewableText, normalizeText, sitePath, textHash, UI_KEY, uiKey, wordingOf } from "./reviewText";
 
 test("normalizeText collapses white space the way the page shows it", () => {
   assert.equal(normalizeText("  เปิดประตูสู่\n   5 แหล่งเรียนรู้\u00a0 "), "เปิดประตูสู่ 5 แหล่งเรียนรู้");
@@ -32,4 +32,12 @@ test("DB_KEY accepts only the fields the review covers", () => {
   assert.match("community:x1:tagline", DB_KEY);
   assert.doesNotMatch("item:abc:modelPath", DB_KEY);
   assert.doesNotMatch("item:a b:name", DB_KEY);
+});
+
+test("sitePath keeps this site's pages and turns everything else into /", () => {
+  assert.equal(sitePath("/c/nonhom/abc?tab=x#top"), "/c/nonhom/abc?tab=x#top");
+  assert.equal(sitePath("/"), "/");
+  for (const bad of ["//evil.example", "/\\evil.example", "/\t/evil.example", "/\n/evil.example", "https://evil.example", "javascript:alert(1)", "", "c/nonhom"]) {
+    assert.equal(sitePath(bad), "/", bad);
+  }
 });

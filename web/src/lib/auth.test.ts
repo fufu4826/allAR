@@ -17,12 +17,12 @@ test("upload signatures", async () => {
   await assert.rejects(detectUpload(Buffer.from("MZ executable"), "image", "fake.png"), UploadError);
 });
 test("login lockout: per username and address, with caps per address and per username", () => {
-  const row = (username: string, ip: string, total: number) => ({ username, ip, total });
-  assert.equal(isLockedOut([row("admin", "1.1.1.1", 4)], "admin", "1.1.1.1"), false);
-  assert.equal(isLockedOut([row("admin", "1.1.1.1", 5)], "admin", "1.1.1.1"), true);
+  const failed = (sameBoth: number, sameIp: number, sameUser: number) => ({ sameBoth, sameIp, sameUser });
+  assert.equal(isLockedOut(failed(4, 4, 4)), false);
+  assert.equal(isLockedOut(failed(5, 5, 5)), true);
   // Someone else failing on the admin's username does not lock the admin's own address.
-  assert.equal(isLockedOut([row("admin", "9.9.9.9", 30)], "admin", "1.1.1.1"), false);
-  assert.equal(isLockedOut([row("admin", "9.9.9.9", 50)], "admin", "1.1.1.1"), true);
+  assert.equal(isLockedOut(failed(0, 0, 30)), false);
+  assert.equal(isLockedOut(failed(0, 0, 50)), true);
   // One address trying many usernames.
-  assert.equal(isLockedOut([row("a", "1.1.1.1", 4), row("b", "1.1.1.1", 4), row("c", "1.1.1.1", 4), row("d", "1.1.1.1", 4), row("e", "1.1.1.1", 4)], "f", "1.1.1.1"), true);
+  assert.equal(isLockedOut(failed(4, 20, 4)), true);
 });
